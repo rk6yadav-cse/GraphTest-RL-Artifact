@@ -1,0 +1,30 @@
+--- games/match3/index.html
++++ mutants/generated/match3/match3_m098_match_threshold_replacement/index.html
+@@ -115,11 +115,11 @@
+         if (state.grid[row][col] === state.grid[row][col - 1]) {
+           run.push({ row, col });
+         } else {
+-          if (run.length >= 3) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
++          if (run.length >= 4) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
+           run = [{ row, col }];
+         }
+       }
+-      if (run.length >= 3) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
++      if (run.length >= 4) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
+     }
+     for (let col = 0; col < size; col += 1) {
+       let run = [{ row: 0, col }];
+@@ -127,11 +127,11 @@
+         if (state.grid[row][col] === state.grid[row - 1][col]) {
+           run.push({ row, col });
+         } else {
+-          if (run.length >= 3) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
++          if (run.length >= 4) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
+           run = [{ row, col }];
+         }
+       }
+-      if (run.length >= 3) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
++      if (run.length >= 4) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
+     }
+     return Array.from(matched).map(item => {
+       const [row, col] = item.split(",").map(Number);

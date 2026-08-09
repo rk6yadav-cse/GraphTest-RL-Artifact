@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>GraphTest Maze</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; color: #17202a; background: #f6f8fb; }
+    main { max-width: 560px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 12px; }
+    #board { display: grid; grid-template-columns: repeat(6, 48px); gap: 4px; margin: 14px 0; }
+    .cell { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #b8c2cc; background: #fff; font-weight: 700; }
+    .wall { background: #2d3748; color: white; }
+    .player { background: #2f80ed; color: white; }
+    .key { background: #f2c94c; }
+    .door { background: #9b51e0; color: white; }
+    .goal { background: #27ae60; color: white; }
+    .status { display: flex; gap: 16px; font-size: 14px; }
+    button { padding: 8px 12px; border: 1px solid #8795a1; background: white; cursor: pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>GraphTest Maze</h1>
+  <div class="status">
+    <span id="score"></span>
+    <span id="inventory"></span>
+    <span id="message"></span>
+  </div>
+  <div id="board" aria-label="maze board"></div>
+  <button id="restart" type="button">Restart</button>
+</main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const mutant = params.get("mutant") || "none";
+  const seed = Number(params.get("seed") || "0");
+  const width = 6;
+  const height = 6;
+  const initial = Object.freeze({
+    player: { row: 0, col: 0 },
+    key: { row: 0, col: 2, visible: true },
+    door: { row: 3, col: 3, open: false },
+    goal: { row: 5, col: 5 },
+    walls: [
+      { row: 1, col: 1 }, { row: 1, col: 3 }, { row: 2, col: 3 },
+      { row: 3, col: 1 }, { row: 4, col: 1 }, { row: 4, col: 3 }
+    ]
+  });
+  const coverage = new Set();
+  const history = [];
+  let state;
+
+  function mark(id) { coverage.add(id); }
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function samePos(a, b) { return a.row === b.row && a.col === b.col; }
+  function isWall(pos) { return state.walls.some(w => samePos(w, pos)); }
+  function inBounds(pos) { return pos.row >= 0 && pos.row < height && pos.col >= 0 && pos.col < width; }
+
+  function resetState() {
+    mark("maze.reset");
+    state = {
+      game: "maze",
+      width,
+      height,
+      player: clone(initial.player),
+      key: clone(initial.key),
+      door: clone(initial.door),
+      goal: clone(initial.goal),
+      walls: clone(initial.walls),
+      hasKey: false,
+      score: 0,
+      status: "playing",
+      lastEvent: "reset",
+      lastActionValid: true,
+      lastInvalidChangedState: false,
+      actionCount: 0,
+      mutant,
+      seed
+    };
+    history.length = 0;
+    render();
+  }
+
+  function render() {
+    const board = document.getElementById("board");
+    board.textContent = "";
+    for (let row = 0; row < height; row += 1) {
+      for (let col = 0; col < width; col += 1) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.row = String(row);
+        cell.dataset.col = String(col);
+        const pos = { row, col };
+        if (isWall(pos)) {
+          cell.classList.add("wall");
+          cell.textContent = "#";
+        }
+        if (state.key.visible && samePos(state.key, pos)) {
+          cell.className = "cell key";
+          cell.textContent = "K";
+        }
+        if (!state.door.open && samePos(state.door, pos)) {
+          cell.className = "cell door";
+          cell.textContent = "D";
+        }
+        if (samePos(state.goal, pos)) {
+          cell.className = "cell goal";
+          cell.textContent = "G";
+        }
+        if (samePos(state.player, pos)) {
+          cell.className = "cell player";
+          cell.textContent = "P";
+        }
+        board.appendChild(cell);
+      }
+    }
+    document.getElementById("score").textContent = `Score: ${state.score}`;
+    document.getElementById("inventory").textContent = `Key: ${state.hasKey ? "yes" : "no"}`;
+    document.getElementById("message").textContent = state.status;
+  }
+
+  function move(delta, parameter) {
+    mark("maze.move");
+    if (state.status !== "playing") {
+      state.lastEvent = "terminal_ignored";
+      state.lastActionValid = false;
+      render();
+      return;
+    }
+    if (mutant === "js_exception" && state.actionCount >= 3 && parameter === "ArrowDown") {
+      mark("maze.js_exception");
+      throw new Error("Seeded maze exception after ArrowDown");
+    }
+    const before = clone(state.player);
+    const next = { row: state.player.row + delta.row, col: state.player.col + delta.col };
+    state.actionCount += 1;
+    state.lastInvalidChangedState = false;
+    state.lastActionValid = true;
+
+    if (!inBounds(next)) {
+      mark("maze.boundary");
+      state.lastEvent = "boundary_blocked";
+      state.lastActionValid = false;
+      if (mutant === "boundary_escape") {
+        state.player = next;
+        state.lastInvalidChangedState = true;
+      }
+      render();
+      return;
+    }
+
+    if (isWall(next)) {
+      mark("maze.wall");
+      state.lastEvent = "wall_blocked";
+      state.lastActionValid = false;
+      if (mutant === "collision_off") {
+        state.player = next;
+        state.lastInvalidChangedState = true;
+      }
+      render();
+      return;
+    }
+
+    if (!state.door.open && samePos(state.door, next)) {
+      mark("maze.door");
+      if (!state.hasKey) {
+        state.lastEvent = "door_blocked_without_key";
+        state.lastActionValid = false;
+        if (mutant === "door_opens_without_key") {
+          state.door.open = true;
+          state.player = next;
+          state.lastInvalidChangedState = true;
+        }
+        render();
+        return;
+      }
+      if (mutant === "door_stuck") {
+        state.lastEvent = "door_blocked_with_key";
+        state.lastActionValid = false;
+        render();
+        return;
+      }
+      state.door.open = true;
+      state.lastEvent = "door_unlocked";
+    }
+
+    state.player = next;
+    if (state.key.visible && samePos(state.player, state.key)) {
+      mark("maze.collect_key");
+      state.hasKey = true;
+      state.score += mutant === "score_negative" ? -5 : 10;
+      state.lastEvent = "key_collected";
+      if (false) {
+        state.key.visible = false;
+      }
+    } else if (samePos(state.player, state.goal)) {
+      mark("maze.goal");
+      state.score += 50;
+      state.status = "won";
+      state.lastEvent = "goal_reached";
+    } else if (state.lastEvent !== "door_unlocked") {
+      state.lastEvent = before.row === state.player.row && before.col === state.player.col ? "no_change" : "moved";
+    }
+    render();
+  }
+
+  function restart() {
+    mark("maze.restart");
+    if (mutant === "restart_broken") {
+      state.status = "playing";
+      state.lastEvent = "restart_broken";
+      state.score += 1;
+      render();
+      return;
+    }
+    resetState();
+  }
+
+  function validActions() {
+    return [
+      { action: "press_key", parameter: "ArrowUp" },
+      { action: "press_key", parameter: "ArrowDown" },
+      { action: "press_key", parameter: "ArrowLeft" },
+      { action: "press_key", parameter: "ArrowRight" },
+      { action: "click", target: "restart", parameter: null }
+    ];
+  }
+
+  function objects() {
+    const list = [
+      { id: "player", type: "player", row: state.player.row, col: state.player.col, visible: true, state: "active", clickable: false },
+      { id: "key_1", type: "key", row: state.key.row, col: state.key.col, visible: state.key.visible, state: state.hasKey ? "collected" : "available", clickable: false },
+      { id: "door_1", type: "door", row: state.door.row, col: state.door.col, visible: true, state: state.door.open ? "open" : "locked", clickable: false },
+      { id: "goal_1", type: "goal", row: state.goal.row, col: state.goal.col, visible: true, state: state.status, clickable: false },
+      { id: "score", type: "score", value: state.score, visible: true, clickable: false },
+      { id: "restart", type: "control", visible: true, clickable: true, state: "enabled" }
+    ];
+    state.walls.forEach((wall, index) => {
+      list.push({ id: `wall_${index}`, type: "obstacle", row: wall.row, col: wall.col, visible: true, state: "solid", clickable: false });
+    });
+    return list;
+  }
+
+  function relations() {
+    const rel = [
+      { source: "key_1", relation: "unlocks", target: "door_1" },
+      { source: "door_1", relation: "blocks", target: "goal_1" }
+    ];
+    for (const obj of objects()) {
+      if (typeof obj.row !== "number") continue;
+      const distance = Math.abs(obj.row - state.player.row) + Math.abs(obj.col - state.player.col);
+      if (obj.id !== "player" && distance === 1) {
+        rel.push({ source: "player", relation: "adjacent_to", target: obj.id });
+      }
+    }
+    return rel;
+  }
+
+  function getState() {
+    return {
+      game: "maze",
+      mutant,
+      seed,
+      width,
+      height,
+      status: state.status,
+      score: state.score,
+      hasKey: state.hasKey,
+      player: clone(state.player),
+      key: clone(state.key),
+      door: clone(state.door),
+      goal: clone(state.goal),
+      walls: clone(state.walls),
+      objects: objects(),
+      relations: relations(),
+      validActions: validActions(),
+      lastEvent: state.lastEvent,
+      lastActionValid: state.lastActionValid,
+      lastInvalidChangedState: state.lastInvalidChangedState,
+      actionCount: state.actionCount,
+      coverage: Array.from(coverage)
+    };
+  }
+
+  window.addEventListener("keydown", event => {
+    const map = {
+      ArrowUp: { row: -1, col: 0 },
+      ArrowDown: { row: 1, col: 0 },
+      ArrowLeft: { row: 0, col: -1 },
+      ArrowRight: { row: 0, col: 1 }
+    };
+    if (map[event.key]) {
+      event.preventDefault();
+      move(map[event.key], event.key);
+    }
+  });
+  document.getElementById("restart").addEventListener("click", restart);
+  window.__gameTestApi = { getState, restart };
+  resetState();
+})();
+</script>
+</body>
+</html>

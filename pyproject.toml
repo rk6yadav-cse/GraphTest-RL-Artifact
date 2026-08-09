@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graphtest-rl"
+version = "0.2.0"
+description = "Graph-guided and reinforcement-learning browser game testing artifact."
+requires-python = ">=3.11"
+dependencies = [
+  "playwright==1.61.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

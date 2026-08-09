@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m039_key_collection_assignment_replacement/index.html
+@@ -189,7 +189,7 @@
+     state.player = next;
+     if (state.key.visible && samePos(state.player, state.key)) {
+       mark("maze.collect_key");
+-      state.hasKey = true;
++      state.hasKey = false;
+       state.score += mutant === "score_negative" ? -5 : 10;
+       state.lastEvent = "key_collected";
+       if (mutant !== "collectible_persists") {

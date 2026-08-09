@@ -1,0 +1,11 @@
+--- games/match3/index.html
++++ mutants/generated/match3/match3_m004_outside_gem_condition_replacement/index.html
+@@ -200,7 +200,7 @@
+     state.lastMatchedCells = matches.map(cell => ({ row: cell.row, col: cell.col, value: state.grid[cell.row][cell.col] }));
+     const gained = matches.length * 10;
+     state.score += mutant === "score_decrease_on_match" ? -gained : gained;
+-    if (mutant === "extra_gem_outside_board" && state.actionCount >= 1) {
++    if (state.actionCount >= 2) {
+       state.extraGems.push({ row: 5, col: 5, value: "r" });
+     }
+     refill(matches);

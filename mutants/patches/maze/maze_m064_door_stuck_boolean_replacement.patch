@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m064_door_stuck_boolean_replacement/index.html
+@@ -176,7 +176,7 @@
+         render();
+         return;
+       }
+-      if (mutant === "door_stuck") {
++      if (true) {
+         state.lastEvent = "door_blocked_with_key";
+         state.lastActionValid = false;
+         render();

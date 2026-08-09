@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m002_wall_collision_condition_negation/index.html
+@@ -151,7 +151,7 @@
+       return;
+     }
+ 
+-    if (isWall(next)) {
++    if (false && isWall(next)) {
+       mark("maze.wall");
+       state.lastEvent = "wall_blocked";
+       state.lastActionValid = false;

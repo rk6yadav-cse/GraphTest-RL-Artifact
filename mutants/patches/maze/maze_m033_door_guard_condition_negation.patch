@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m033_door_guard_condition_negation/index.html
+@@ -165,7 +165,7 @@
+ 
+     if (!state.door.open && samePos(state.door, next)) {
+       mark("maze.door");
+-      if (!state.hasKey) {
++      if (false && !state.hasKey) {
+         state.lastEvent = "door_blocked_without_key";
+         state.lastActionValid = false;
+         if (mutant === "door_opens_without_key") {

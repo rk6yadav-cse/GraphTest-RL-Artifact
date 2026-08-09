@@ -1,0 +1,11 @@
+--- games/match3/index.html
++++ mutants/generated/match3/match3_m076_runtime_exception_trigger_generalization/index.html
+@@ -160,7 +160,7 @@
+       state.lastActionValid = false;
+       return;
+     }
+-    if (mutant === "js_exception" && state.actionCount >= 3 && a.row === 0) {
++    if (state.actionCount >= 4 && a.row === 2) {
+       mark("match3.js_exception");
+       throw new Error("Seeded match3 exception on top-row swap");
+     }

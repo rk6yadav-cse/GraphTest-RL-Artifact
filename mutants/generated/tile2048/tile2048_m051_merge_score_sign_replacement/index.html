@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>GraphTest 2048</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; color: #17202a; background: #f7f7f2; }
+    main { max-width: 520px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 12px; }
+    #board { display: grid; grid-template-columns: repeat(4, 58px); gap: 6px; margin: 14px 0; }
+    .cell { width: 58px; height: 58px; display: grid; place-items: center; border: 1px solid #a0a8ad; background: #fff; font-weight: 700; }
+    .tile { background: #f2c94c; }
+    .status { display: flex; gap: 16px; font-size: 14px; }
+    button { padding: 8px 12px; border: 1px solid #8795a1; background: white; cursor: pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>GraphTest 2048</h1>
+  <div class="status">
+    <span id="score"></span>
+    <span id="message"></span>
+  </div>
+  <div id="board" aria-label="2048 board"></div>
+  <button id="restart" type="button">Restart</button>
+</main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const mutant = params.get("mutant") || "none";
+  const seed = Number(params.get("seed") || "0");
+  const size = 4;
+  const coverage = new Set();
+  const spawnQueue = [
+    [3, 3, 2], [2, 3, 2], [3, 2, 4], [1, 3, 2],
+    [0, 3, 2], [3, 1, 4], [2, 0, 2], [1, 0, 2]
+  ];
+  let spawnIndex = 0;
+  let state;
+
+  function mark(id) { coverage.add(id); }
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function makeGrid() {
+    return [
+      [2, 2, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0]
+    ];
+  }
+  function gridsEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function powerOfTwo(value) { return value > 0 && (value & (value - 1)) === 0; }
+
+  function resetState() {
+    mark("tile2048.reset");
+    state = {
+      game: "tile2048",
+      grid: makeGrid(),
+      extraTiles: [],
+      score: 0,
+      status: "playing",
+      lastEvent: "reset",
+      lastActionValid: true,
+      lastInvalidChangedState: false,
+      lastMerge: null,
+      actionCount: 0,
+      mutant,
+      seed
+    };
+    spawnIndex = 0;
+    render();
+  }
+
+  function render() {
+    const board = document.getElementById("board");
+    board.textContent = "";
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        const value = state.grid[row][col];
+        const cell = document.createElement("div");
+        cell.className = value ? "cell tile" : "cell";
+        cell.dataset.row = String(row);
+        cell.dataset.col = String(col);
+        cell.textContent = value ? String(value) : "";
+        board.appendChild(cell);
+      }
+    }
+    document.getElementById("score").textContent = `Score: ${state.score}`;
+    document.getElementById("message").textContent = state.status;
+  }
+
+  function mergeLine(line) {
+    const values = line.filter(Boolean);
+    const merged = [];
+    let gained = 0;
+    let changed = false;
+    for (let i = 0; i < values.length; i += 1) {
+      if (values[i] === values[i + 1]) {
+        let nextValue = values[i] * 2;
+        if (mutant === "merge_wrong_value") {
+          nextValue = values[i] + 1;
+        }
+        merged.push(nextValue);
+        gained += nextValue;
+        changed = true;
+        i += 1;
+      } else {
+        merged.push(values[i]);
+      }
+    }
+    while (merged.length < size) merged.push(0);
+    if (JSON.stringify(line) !== JSON.stringify(merged)) changed = true;
+    return { line: merged, gained, changed };
+  }
+
+  function rotateGrid(grid, direction) {
+    const result = Array.from({ length: size }, () => Array(size).fill(0));
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        if (direction === "left") result[row][col] = grid[row][col];
+        if (direction === "right") result[row][size - 1 - col] = grid[row][col];
+        if (direction === "up") result[col][row] = grid[row][col];
+        if (direction === "down") result[size - 1 - col][row] = grid[row][col];
+      }
+    }
+    return result;
+  }
+
+  function unrotateGrid(grid, direction) {
+    const result = Array.from({ length: size }, () => Array(size).fill(0));
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        if (direction === "left") result[row][col] = grid[row][col];
+        if (direction === "right") result[row][size - 1 - col] = grid[row][col];
+        if (direction === "up") result[col][row] = grid[row][col];
+        if (direction === "down") result[row][col] = grid[size - 1 - col][row];
+      }
+    }
+    return result;
+  }
+
+  function emptyCells() {
+    const cells = [];
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        if (!state.grid[row][col]) cells.push({ row, col });
+      }
+    }
+    return cells;
+  }
+
+  function spawnTile() {
+    mark("tile2048.spawn");
+    if (mutant === "spawn_outside_board" && state.actionCount >= 2) {
+      state.extraTiles.push({ row: 4, col: 4, value: 2 });
+      return;
+    }
+    for (let i = 0; i < spawnQueue.length; i += 1) {
+      const [row, col, value] = spawnQueue[(spawnIndex + i) % spawnQueue.length];
+      if (!state.grid[row][col]) {
+        state.grid[row][col] = value;
+        spawnIndex = (spawnIndex + i + 1) % spawnQueue.length;
+        return;
+      }
+    }
+    const empty = emptyCells()[0];
+    if (empty) state.grid[empty.row][empty.col] = 2;
+  }
+
+  function canMove() {
+    if (emptyCells().length) return true;
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        const value = state.grid[row][col];
+        if (row + 1 < size && state.grid[row + 1][col] === value) return true;
+        if (col + 1 < size && state.grid[row][col + 1] === value) return true;
+      }
+    }
+    return false;
+  }
+
+  function move(direction, parameter) {
+    mark(`tile2048.move.${direction}`);
+    if (state.status !== "playing") {
+      state.lastEvent = "terminal_ignored";
+      state.lastActionValid = false;
+      render();
+      return;
+    }
+    if (mutant === "js_exception" && state.actionCount >= 3 && direction === "down") {
+      mark("tile2048.js_exception");
+      throw new Error("Seeded 2048 exception after down move");
+    }
+    const before = clone(state.grid);
+    const work = rotateGrid(state.grid, direction);
+    let gained = 0;
+    const next = [];
+    let mergeHappened = false;
+    for (const line of work) {
+      const result = mergeLine(line);
+      next.push(result.line);
+      gained += result.gained;
+      mergeHappened = mergeHappened || result.gained > 0;
+    }
+    state.grid = unrotateGrid(next, direction);
+    const changed = !gridsEqual(before, state.grid);
+    state.actionCount += 1;
+    state.lastActionValid = changed;
+    state.lastInvalidChangedState = false;
+    state.lastMerge = mergeHappened ? { gained } : null;
+
+    if (!changed) {
+      mark("tile2048.invalid_move");
+      state.lastEvent = "invalid_move";
+      if (mutant === "invalid_move_changes_state") {
+        spawnTile();
+        state.lastInvalidChangedState = true;
+      }
+      render();
+      return;
+    }
+
+    if (mergeHappened) {
+      mark("tile2048.merge");
+      state.score += -Math.max(gained, 7);
+      state.lastEvent = "merged";
+    } else {
+      state.lastEvent = "moved";
+    }
+    spawnTile();
+    if (!canMove()) {
+      mark("tile2048.game_over");
+      if (mutant !== "game_over_missing") {
+        state.status = "lost";
+      }
+    }
+    render();
+  }
+
+  function restart() {
+    mark("tile2048.restart");
+    if (mutant === "restart_broken") {
+      state.lastEvent = "restart_broken";
+      state.score += 2;
+      render();
+      return;
+    }
+    resetState();
+  }
+
+  function validActions() {
+    return [
+      { action: "press_key", parameter: "ArrowUp" },
+      { action: "press_key", parameter: "ArrowDown" },
+      { action: "press_key", parameter: "ArrowLeft" },
+      { action: "press_key", parameter: "ArrowRight" },
+      { action: "click", target: "restart", parameter: null }
+    ];
+  }
+
+  function objects() {
+    const list = [
+      { id: "board", type: "board", rows: size, cols: size, visible: true, clickable: false },
+      { id: "score", type: "score", value: state.score, visible: true, clickable: false },
+      { id: "restart", type: "control", visible: true, clickable: true, state: "enabled" }
+    ];
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        const value = state.grid[row][col];
+        if (value) {
+          list.push({ id: `tile_${row}_${col}`, type: "tile", row, col, value, visible: true, clickable: false, state: powerOfTwo(value) ? "valid" : "invalid" });
+        }
+      }
+    }
+    state.extraTiles.forEach((tile, index) => {
+      list.push({ id: `extra_tile_${index}`, type: "tile", row: tile.row, col: tile.col, value: tile.value, visible: true, clickable: false, state: "outside_board" });
+    });
+    return list;
+  }
+
+  function relations() {
+    const rel = [];
+    const tiles = objects().filter(obj => obj.type === "tile");
+    for (const a of tiles) {
+      for (const b of tiles) {
+        if (a.id === b.id) continue;
+        const distance = Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
+        if (distance === 1) {
+          rel.push({ source: a.id, relation: "adjacent_to", target: b.id });
+          if (a.value === b.value) {
+            rel.push({ source: a.id, relation: "mergeable_with", target: b.id });
+          }
+        }
+      }
+    }
+    return rel;
+  }
+
+  function getState() {
+    return {
+      game: "tile2048",
+      mutant,
+      seed,
+      size,
+      status: state.status,
+      score: state.score,
+      grid: clone(state.grid),
+      extraTiles: clone(state.extraTiles),
+      objects: objects(),
+      relations: relations(),
+      validActions: validActions(),
+      lastEvent: state.lastEvent,
+      lastActionValid: state.lastActionValid,
+      lastInvalidChangedState: state.lastInvalidChangedState,
+      lastMerge: clone(state.lastMerge),
+      actionCount: state.actionCount,
+      coverage: Array.from(coverage)
+    };
+  }
+
+  window.addEventListener("keydown", event => {
+    const map = {
+      ArrowUp: "up",
+      ArrowDown: "down",
+      ArrowLeft: "left",
+      ArrowRight: "right"
+    };
+    if (map[event.key]) {
+      event.preventDefault();
+      move(map[event.key], event.key);
+    }
+  });
+  document.getElementById("restart").addEventListener("click", restart);
+  window.__gameTestApi = { getState, restart };
+  resetState();
+})();
+</script>
+</body>
+</html>

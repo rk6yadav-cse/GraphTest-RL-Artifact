@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>GraphTest Match-3</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; color: #17202a; background: #f5f7fb; }
+    main { max-width: 560px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 12px; }
+    #board { display: grid; grid-template-columns: repeat(5, 50px); gap: 5px; margin: 14px 0; }
+    .cell { width: 50px; height: 50px; display: grid; place-items: center; border: 1px solid #9aa6b2; background: #fff; font-weight: 700; cursor: pointer; }
+    .selected { outline: 3px solid #111827; }
+    .r { background: #eb5757; color: #fff; }
+    .g { background: #27ae60; color: #fff; }
+    .b { background: #2f80ed; color: #fff; }
+    .y { background: #f2c94c; }
+    .p { background: #9b51e0; color: #fff; }
+    .status { display: flex; gap: 16px; font-size: 14px; }
+    button { padding: 8px 12px; border: 1px solid #8795a1; background: white; cursor: pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>GraphTest Match-3</h1>
+  <div class="status">
+    <span id="score"></span>
+    <span id="message"></span>
+  </div>
+  <div id="board" aria-label="match-3 board"></div>
+  <button id="restart" type="button">Restart</button>
+</main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const mutant = params.get("mutant") || "none";
+  const seed = Number(params.get("seed") || "0");
+  const size = 5;
+  const coverage = new Set();
+  const symbols = ["r", "g", "b", "y", "p"];
+  let selected = null;
+  let fillIndex = 0;
+  let state;
+
+  function mark(id) { coverage.add(id); }
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function makeGrid() {
+    return [
+      ["r", "g", "b", "y", "p"],
+      ["g", "r", "g", "b", "y"],
+      ["b", "g", "r", "g", "b"],
+      ["y", "b", "g", "r", "g"],
+      ["p", "y", "b", "g", "r"]
+    ];
+  }
+  function inBounds(cell) { return cell.row >= 0 && cell.row < size && cell.col >= 0 && cell.col < size; }
+  function adjacent(a, b) { return Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1; }
+  function gridsEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  function resetState() {
+    mark("match3.reset");
+    state = {
+      game: "match3",
+      grid: makeGrid(),
+      extraGems: [],
+      score: 0,
+      status: "playing",
+      lastEvent: "reset",
+      lastActionValid: true,
+      lastInvalidChangedState: false,
+      lastSwap: null,
+      lastMatchedCells: [],
+      actionCount: 0,
+      mutant,
+      seed
+    };
+    selected = null;
+    fillIndex = 0;
+    render();
+  }
+
+  function render() {
+    const board = document.getElementById("board");
+    board.textContent = "";
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        const value = state.grid[row][col];
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = `cell ${value}`;
+        if (selected && selected.row === row && selected.col === col) cell.classList.add("selected");
+        cell.dataset.row = String(row);
+        cell.dataset.col = String(col);
+        cell.textContent = value.toUpperCase();
+        cell.addEventListener("click", () => selectCell(row, col));
+        board.appendChild(cell);
+      }
+    }
+    document.getElementById("score").textContent = `Score: ${state.score}`;
+    document.getElementById("message").textContent = state.status;
+  }
+
+  function swapCells(a, b) {
+    const temp = state.grid[a.row][a.col];
+    state.grid[a.row][a.col] = state.grid[b.row][b.col];
+    state.grid[b.row][b.col] = temp;
+  }
+
+  function findMatches() {
+    const matched = new Set();
+    for (let row = 0; row < size; row += 1) {
+      let run = [{ row, col: 0 }];
+      for (let col = 1; col < size; col += 1) {
+        if (state.grid[row][col] === state.grid[row][col - 1]) {
+          run.push({ row, col });
+        } else {
+          if (run.length >= 3) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
+          run = [{ row, col }];
+        }
+      }
+      if (run.length >= 3) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
+    }
+    for (let col = 0; col < size; col += 1) {
+      let run = [{ row: 0, col }];
+      for (let row = 1; row < size; row += 1) {
+        if (state.grid[row][col] === state.grid[row - 1][col]) {
+          run.push({ row, col });
+        } else {
+          if (run.length >= 3) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
+          run = [{ row, col }];
+        }
+      }
+      if (run.length >= 3) run.forEach(cell => matched.add(`${cell.row},${cell.col}`));
+    }
+    return Array.from(matched).map(item => {
+      const [row, col] = item.split(",").map(Number);
+      return { row, col };
+    });
+  }
+
+  function refill(matches) {
+    mark("match3.refill");
+    for (const cell of matches) {
+      if (mutant === "matched_tiles_persist") continue;
+      const oldValue = state.grid[cell.row][cell.col];
+      let nextValue = symbols[(cell.row + cell.col + fillIndex) % symbols.length];
+      if (nextValue === oldValue) {
+        nextValue = symbols[(symbols.indexOf(oldValue) + 1) % symbols.length];
+      }
+      state.grid[cell.row][cell.col] = nextValue;
+      fillIndex += 1;
+    }
+  }
+
+  function performSwap(a, b) {
+    mark("match3.swap");
+    if (state.status !== "playing") {
+      state.lastEvent = "terminal_ignored";
+      state.lastActionValid = false;
+      return;
+    }
+    if (state.actionCount >= 3 && a.row === 2) {
+      mark("match3.js_exception");
+      throw new Error("Seeded match3 exception on top-row swap");
+    }
+    const before = clone(state.grid);
+    state.actionCount += 1;
+    state.lastInvalidChangedState = false;
+    state.lastSwap = { from: clone(a), to: clone(b) };
+
+    if (!inBounds(a) || !inBounds(b) || !adjacent(a, b)) {
+      mark("match3.invalid_swap");
+      state.lastActionValid = false;
+      state.lastEvent = "invalid_swap";
+      if (mutant === "invalid_swap_changes_state") {
+        state.grid[0][0] = state.grid[0][0] === "r" ? "g" : "r";
+        state.lastInvalidChangedState = true;
+      }
+      return;
+    }
+
+    swapCells(a, b);
+    const matches = findMatches();
+    if (!matches.length) {
+      mark("match3.no_match");
+      state.lastActionValid = false;
+      state.lastEvent = "invalid_swap";
+      state.lastMatchedCells = [];
+      if (mutant === "invalid_swap_changes_state") {
+        state.lastInvalidChangedState = !gridsEqual(before, state.grid);
+      } else {
+        swapCells(a, b);
+      }
+      return;
+    }
+    mark("match3.match");
+    state.lastActionValid = true;
+    state.lastEvent = "match_cleared";
+    state.lastMatchedCells = matches.map(cell => ({ row: cell.row, col: cell.col, value: state.grid[cell.row][cell.col] }));
+    const gained = matches.length * 10;
+    state.score += mutant === "score_decrease_on_match" ? -gained : gained;
+    if (mutant === "extra_gem_outside_board" && state.actionCount >= 1) {
+      state.extraGems.push({ row: 5, col: 5, value: "r" });
+    }
+    refill(matches);
+  }
+
+  function selectCell(row, col) {
+    const cell = { row, col };
+    if (!selected) {
+      selected = cell;
+      render();
+      return;
+    }
+    try {
+      performSwap(selected, cell);
+    } finally {
+      selected = null;
+      render();
+    }
+  }
+
+  function restart() {
+    mark("match3.restart");
+    if (mutant === "restart_broken") {
+      state.lastEvent = "restart_broken";
+      state.score += 3;
+      render();
+      return;
+    }
+    resetState();
+  }
+
+  function validActions() {
+    const actions = [{ action: "click", target: "restart", parameter: null }];
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        if (col + 1 < size) actions.push({ action: "swap", from: { row, col }, to: { row, col: col + 1 } });
+        if (row + 1 < size) actions.push({ action: "swap", from: { row, col }, to: { row: row + 1, col } });
+      }
+    }
+    actions.push({ action: "swap", from: { row: 0, col: 0 }, to: { row: 4, col: 4 }, exploratory: true });
+    return actions;
+  }
+
+  function objects() {
+    const list = [
+      { id: "board", type: "board", rows: size, cols: size, visible: true, clickable: false },
+      { id: "score", type: "score", value: state.score, visible: true, clickable: false },
+      { id: "restart", type: "control", visible: true, clickable: true, state: "enabled" }
+    ];
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        list.push({ id: `gem_${row}_${col}`, type: "gem", row, col, value: state.grid[row][col], visible: true, clickable: true, state: "available" });
+      }
+    }
+    state.extraGems.forEach((gem, index) => {
+      list.push({ id: `extra_gem_${index}`, type: "gem", row: gem.row, col: gem.col, value: gem.value, visible: true, clickable: false, state: "outside_board" });
+    });
+    return list;
+  }
+
+  function relations() {
+    const rel = [];
+    const gems = objects().filter(obj => obj.type === "gem");
+    for (const a of gems) {
+      for (const b of gems) {
+        if (a.id === b.id) continue;
+        const distance = Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
+        if (distance === 1) {
+          rel.push({ source: a.id, relation: "adjacent_to", target: b.id });
+          if (a.value === b.value) {
+            rel.push({ source: a.id, relation: "same_symbol_as", target: b.id });
+          }
+        }
+      }
+    }
+    return rel;
+  }
+
+  function getState() {
+    return {
+      game: "match3",
+      mutant,
+      seed,
+      size,
+      status: state.status,
+      score: state.score,
+      grid: clone(state.grid),
+      extraGems: clone(state.extraGems),
+      objects: objects(),
+      relations: relations(),
+      validActions: validActions(),
+      lastEvent: state.lastEvent,
+      lastActionValid: state.lastActionValid,
+      lastInvalidChangedState: state.lastInvalidChangedState,
+      lastSwap: clone(state.lastSwap),
+      lastMatchedCells: clone(state.lastMatchedCells),
+      actionCount: state.actionCount,
+      coverage: Array.from(coverage)
+    };
+  }
+
+  document.getElementById("restart").addEventListener("click", restart);
+  window.__gameTestApi = { getState, restart };
+  resetState();
+})();
+</script>
+</body>
+</html>

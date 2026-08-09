@@ -1,0 +1,11 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m082_invalid_move_side_effect_boolean_replacement/index.html
+@@ -214,7 +214,7 @@
+     if (!changed) {
+       mark("tile2048.invalid_move");
+       state.lastEvent = "invalid_move";
+-      if (mutant === "invalid_move_changes_state") {
++      if (true) {
+         spawnTile();
+         state.lastInvalidChangedState = true;
+       }

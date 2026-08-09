@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m006_reward_sign_replacement/index.html
+@@ -190,7 +190,7 @@
+     if (state.key.visible && samePos(state.player, state.key)) {
+       mark("maze.collect_key");
+       state.hasKey = true;
+-      state.score += mutant === "score_negative" ? -5 : 10;
++      state.score += -2;
+       state.lastEvent = "key_collected";
+       if (mutant !== "collectible_persists") {
+         state.key.visible = false;

@@ -1,0 +1,11 @@
+--- games/match3/index.html
++++ mutants/generated/match3/match3_m039_refill_guard_condition_negation/index.html
+@@ -145,7 +145,7 @@
+       if (mutant === "matched_tiles_persist") continue;
+       const oldValue = state.grid[cell.row][cell.col];
+       let nextValue = symbols[(cell.row + cell.col + fillIndex) % symbols.length];
+-      if (nextValue === oldValue) {
++      if (false && nextValue === oldValue) {
+         nextValue = symbols[(symbols.indexOf(oldValue) + 1) % symbols.length];
+       }
+       state.grid[cell.row][cell.col] = nextValue;

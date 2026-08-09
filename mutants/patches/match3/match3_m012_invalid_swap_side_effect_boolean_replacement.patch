@@ -1,0 +1,11 @@
+--- games/match3/index.html
++++ mutants/generated/match3/match3_m012_invalid_swap_side_effect_boolean_replacement/index.html
+@@ -173,7 +173,7 @@
+       mark("match3.invalid_swap");
+       state.lastActionValid = false;
+       state.lastEvent = "invalid_swap";
+-      if (mutant === "invalid_swap_changes_state") {
++      if (true) {
+         state.grid[0][0] = state.grid[0][0] === "r" ? "g" : "r";
+         state.lastInvalidChangedState = true;
+       }

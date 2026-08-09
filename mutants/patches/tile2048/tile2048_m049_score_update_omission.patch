@@ -1,0 +1,11 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m049_score_update_omission/index.html
+@@ -224,7 +224,7 @@
+ 
+     if (mergeHappened) {
+       mark("tile2048.merge");
+-      state.score += mutant === "score_decrease_on_merge" ? -gained : gained;
++      state.score += 0;
+       state.lastEvent = "merged";
+     } else {
+       state.lastEvent = "moved";

@@ -1,0 +1,11 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m028_spawn_value_constant_replacement/index.html
+@@ -160,7 +160,7 @@
+     for (let i = 0; i < spawnQueue.length; i += 1) {
+       const [row, col, value] = spawnQueue[(spawnIndex + i) % spawnQueue.length];
+       if (!state.grid[row][col]) {
+-        state.grid[row][col] = value;
++        state.grid[row][col] = 9;
+         spawnIndex = (spawnIndex + i + 1) % spawnQueue.length;
+         return;
+       }

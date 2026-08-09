@@ -1,0 +1,11 @@
+--- games/match3/index.html
++++ mutants/generated/match3/match3_m013_matched_tile_refill_omission/index.html
+@@ -142,7 +142,7 @@
+   function refill(matches) {
+     mark("match3.refill");
+     for (const cell of matches) {
+-      if (mutant === "matched_tiles_persist") continue;
++      if (true) continue;
+       const oldValue = state.grid[cell.row][cell.col];
+       let nextValue = symbols[(cell.row + cell.col + fillIndex) % symbols.length];
+       if (nextValue === oldValue) {

@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m081_boundary_condition_negation/index.html
+@@ -139,7 +139,7 @@
+     state.lastInvalidChangedState = false;
+     state.lastActionValid = true;
+ 
+-    if (!inBounds(next)) {
++    if (false && !inBounds(next)) {
+       mark("maze.boundary");
+       state.lastEvent = "boundary_blocked";
+       state.lastActionValid = false;

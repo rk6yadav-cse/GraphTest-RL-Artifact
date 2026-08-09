@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m015_collectible_persistence_boolean_replacement/index.html
+@@ -192,7 +192,7 @@
+       state.hasKey = true;
+       state.score += mutant === "score_negative" ? -5 : 10;
+       state.lastEvent = "key_collected";
+-      if (mutant !== "collectible_persists") {
++      if (false) {
+         state.key.visible = false;
+       }
+     } else if (samePos(state.player, state.goal)) {

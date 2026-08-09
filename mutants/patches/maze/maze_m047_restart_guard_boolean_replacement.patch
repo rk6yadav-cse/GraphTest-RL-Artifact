@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m047_restart_guard_boolean_replacement/index.html
+@@ -208,7 +208,7 @@
+ 
+   function restart() {
+     mark("maze.restart");
+-    if (mutant === "restart_broken") {
++    if (true) {
+       state.status = "playing";
+       state.lastEvent = "restart_broken";
+       state.score += 1;

@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m070_goal_status_assignment_replacement/index.html
+@@ -198,7 +198,7 @@
+     } else if (samePos(state.player, state.goal)) {
+       mark("maze.goal");
+       state.score += 50;
+-      state.status = "won";
++      state.status = "playing";
+       state.lastEvent = "goal_reached";
+     } else if (state.lastEvent !== "door_unlocked") {
+       state.lastEvent = before.row === state.player.row && before.col === state.player.col ? "no_change" : "moved";

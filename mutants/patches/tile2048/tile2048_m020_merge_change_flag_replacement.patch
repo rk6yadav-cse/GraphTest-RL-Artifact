@@ -1,0 +1,11 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m020_merge_change_flag_replacement/index.html
+@@ -104,7 +104,7 @@
+         }
+         merged.push(nextValue);
+         gained += nextValue;
+-        changed = true;
++        changed = false;
+         i += 1;
+       } else {
+         merged.push(values[i]);

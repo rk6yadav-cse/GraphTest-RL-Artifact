@@ -1,0 +1,13 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m014_merge_value_arithmetic_replacement/index.html
+@@ -99,8 +99,8 @@
+     for (let i = 0; i < values.length; i += 1) {
+       if (values[i] === values[i + 1]) {
+         let nextValue = values[i] * 2;
+-        if (mutant === "merge_wrong_value") {
+-          nextValue = values[i] + 1;
++        if (true) {
++          nextValue = values[i] + 7;
+         }
+         merged.push(nextValue);
+         gained += nextValue;

@@ -1,0 +1,11 @@
+--- games/maze/index.html
++++ mutants/generated/maze/maze_m058_runtime_exception_trigger_generalization/index.html
+@@ -129,7 +129,7 @@
+       render();
+       return;
+     }
+-    if (mutant === "js_exception" && state.actionCount >= 3 && parameter === "ArrowDown") {
++    if (state.actionCount >= 2 && parameter === "ArrowLeft") {
+       mark("maze.js_exception");
+       throw new Error("Seeded maze exception after ArrowDown");
+     }

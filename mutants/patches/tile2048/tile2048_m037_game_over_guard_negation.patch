@@ -1,0 +1,11 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m037_game_over_guard_negation/index.html
+@@ -232,7 +232,7 @@
+     spawnTile();
+     if (!canMove()) {
+       mark("tile2048.game_over");
+-      if (mutant !== "game_over_missing") {
++      if (false) {
+         state.status = "lost";
+       }
+     }

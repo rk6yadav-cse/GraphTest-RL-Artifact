@@ -1,0 +1,11 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m073_outside_spawn_condition_replacement/index.html
+@@ -153,7 +153,7 @@
+ 
+   function spawnTile() {
+     mark("tile2048.spawn");
+-    if (mutant === "spawn_outside_board" && state.actionCount >= 2) {
++    if (state.actionCount >= 4) {
+       state.extraTiles.push({ row: 4, col: 4, value: 2 });
+       return;
+     }

@@ -1,0 +1,11 @@
+--- games/match3/index.html
++++ mutants/generated/match3/match3_m085_restart_guard_boolean_replacement/index.html
+@@ -223,7 +223,7 @@
+ 
+   function restart() {
+     mark("match3.restart");
+-    if (mutant === "restart_broken") {
++    if (true) {
+       state.lastEvent = "restart_broken";
+       state.score += 3;
+       render();

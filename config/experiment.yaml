@@ -1,0 +1,52 @@
+project: GraphTest-RL
+date: 2026-07-31
+games:
+  - maze
+  - tile2048
+  - match3
+corpus:
+  generated_mutants_per_game: 100
+  manifest: mutants/manifest.csv
+agents:
+  - random
+  - scripted
+  - structured
+  - lap_matrix
+  - graph
+  - flat_rl
+  - graph_rl
+  - graph_masked_rl
+  - graph_temporal_rl
+  - graph_imitation_rl
+training:
+  algorithm: imitation_warm_started_tabular_q_learning
+  train_mutant: none
+  primary_rl_agent: graph_imitation_rl
+  seed_base: 2026
+  episode_seed_rule: seed_base + episode
+  episodes_per_agent_game: 300
+  max_actions: 50
+  alpha: 0.35
+  gamma: 0.90
+  epsilon_start: 0.45
+  epsilon_end: 0.05
+  imitation_episodes_per_game: 30
+  imitation_weight: 6.0
+evaluation:
+  seed_base: 1000
+  repetition_seed_rule: seed_base + repetition
+  repetitions: 10
+  max_actions: 50
+  timeout_seconds: 120
+analysis:
+  primary_agent: graph_imitation_rl
+  reference_agent: graph
+  alpha: 0.05
+  correction: benjamini_hochberg
+  confidence_interval: bootstrap_95
+results:
+  canonical_directory: results
+  training_summary: results/latest_rl_training_summary.csv
+  evaluation_sessions: results/latest_sessions.csv
+  qtables: results/rl_qtables.json
+  reviewer_analysis: results/reviewer_grade_analysis_graph_imitation_rl.md

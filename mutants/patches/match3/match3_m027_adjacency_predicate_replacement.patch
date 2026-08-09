@@ -1,0 +1,11 @@
+--- games/match3/index.html
++++ mutants/generated/match3/match3_m027_adjacency_predicate_replacement/index.html
+@@ -55,7 +55,7 @@
+     ];
+   }
+   function inBounds(cell) { return cell.row >= 0 && cell.row < size && cell.col >= 0 && cell.col < size; }
+-  function adjacent(a, b) { return Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1; }
++  function adjacent(a, b) { return true; }
+   function gridsEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+ 
+   function resetState() {

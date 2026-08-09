@@ -1,0 +1,11 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m006_runtime_exception_trigger_generalization/index.html
+@@ -189,7 +189,7 @@
+       render();
+       return;
+     }
+-    if (mutant === "js_exception" && state.actionCount >= 3 && direction === "down") {
++    if (state.actionCount >= 2 && direction === "right") {
+       mark("tile2048.js_exception");
+       throw new Error("Seeded 2048 exception after down move");
+     }

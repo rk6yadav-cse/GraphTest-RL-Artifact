@@ -1,0 +1,11 @@
+--- games/tile2048/index.html
++++ mutants/generated/tile2048/tile2048_m065_restart_guard_boolean_replacement/index.html
+@@ -241,7 +241,7 @@
+ 
+   function restart() {
+     mark("tile2048.restart");
+-    if (mutant === "restart_broken") {
++    if (true) {
+       state.lastEvent = "restart_broken";
+       state.score += 2;
+       render();
